@@ -1,4 +1,5 @@
 import "./styles.css";
+import { invoke } from "@tauri-apps/api/core";
 
 const translations = {
   uk: {
@@ -72,7 +73,7 @@ const translations = {
 };
 
 const STORAGE_KEY = "uaos.settings.v1";
-const defaultLanguage = (navigator.languages || [navigator.language || "en"])
+let detectedLanguage = (navigator.languages || [navigator.language || "en"])
   .some((value) => String(value).toLowerCase().startsWith("uk")) ? "uk" : "en";
 
 let settings = { language: "auto" };
@@ -86,7 +87,7 @@ let currentPage = "home";
 const app = document.querySelector("#app");
 
 function language() {
-  return settings.language === "auto" ? defaultLanguage : settings.language;
+  return settings.language === "auto" ? detectedLanguage : settings.language;
 }
 
 function t(key) {
@@ -200,3 +201,12 @@ function saveSettings() {
 }
 
 render();
+
+// Prefer the actual Windows system locale supplied by the native Rust layer.
+// The browser locale remains a safe fallback when running the frontend in a browser.
+invoke("system_language").then((value) => {
+  if (value === "uk" || value === "en") {
+    detectedLanguage = value;
+    if (settings.language === "auto") render();
+  }
+}).catch(() => {});
