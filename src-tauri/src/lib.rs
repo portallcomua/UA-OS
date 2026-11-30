@@ -1,23 +1,20 @@
-use std::{fs, path::PathBuf};
-
+use std::{fs, path::{Path, PathBuf}, process::Command};
+use serde::Serialize;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
     Manager,
 };
 
-
 fn settings_file() -> PathBuf {
     let portable_dir = std::env::current_exe()
         .ok()
         .and_then(|path| path.parent().map(|parent| parent.join("data")));
-
     if let Some(directory) = portable_dir {
         if fs::create_dir_all(&directory).is_ok() {
             return directory.join("settings.json");
         }
     }
-
     let fallback = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
@@ -28,8 +25,7 @@ fn settings_file() -> PathBuf {
 
 #[tauri::command]
 fn load_settings() -> serde_json::Value {
-    let path = settings_file();
-    fs::read_to_string(path)
+    fs::read_to_string(settings_file())
         .ok()
         .and_then(|content| serde_json::from_str(&content).ok())
         .unwrap_or_else(|| serde_json::json!({}))
@@ -37,10 +33,8 @@ fn load_settings() -> serde_json::Value {
 
 #[tauri::command]
 fn save_settings(settings: serde_json::Value) -> Result<(), String> {
-    let path = settings_file();
-    let content = serde_json::to_string_pretty(&settings)
-        .map_err(|error| error.to_string())?;
-    fs::write(path, content).map_err(|error| error.to_string())
+    let content = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
+    fs::write(settings_file(), content).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -50,61 +44,125 @@ fn system_language() -> &'static str {
 }
 
 #[tauri::command]
-fn app_version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+fn app_version() -> &'static str { env!("CARGO_PKG_VERSION") }
+
+#[derive(Serialize)]
+struct FileEntry {
+    name: String,
+    path: String,
+    is_dir: bool,
+    size: u64,
+    modified: Option<u64>,
+}
+
+#[derive(Serialize)]
+struct DirectoryListing {
+    path: String,
+    parent: Option<String>,
+    entries: Vec<FileEntry>,
+}
+
+fn home_path() -> PathBuf {
+    std::env::var_os("USERPROFILE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
+}
+
+#[tauri::command]
+fn home_directory() -> String { home_path().to_string_lossy().to_string() }
+
+#[tauri::command]
+fn list_directory(path: Option<String>) -> Result<DirectoryListing, String> {
+    let requested = path.map(PathBuf::from).unwrap_or_else(home_path);
+    let canonical = requested.canonicalize().map_err(|e| format!("Cannot open folder: {e}"))?;
+    if !canonical.is_dir() { return Err("The selected path is not a folder".into()); }
+    let mut entries = Vec::new();
+    for item in fs::read_dir(&canonical).map_err(|e| format!("Cannot read folder: {e}"))? {
+        let item = item.map_err(|e| e.to_string())?;
+        let meta = item.metadata().map_err(|e| e.to_string())?;
+        let modified = meta.modified().ok()
+            .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|duration| duration.as_secs());
+        entries.push(FileEntry {
+            name: item.file_name().to_string_lossy().to_string(),
+            path: item.path().to_string_lossy().to_string(),
+            is_dir: meta.is_dir(),
+            size: if meta.is_file() { meta.len() } else { 0 },
+            modified,
+        });
+    }
+    entries.sort_by(|a, b| b.is_dir.cmp(&a.is_dir).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    Ok(DirectoryListing {
+        path: canonical.to_string_lossy().to_string(),
+        parent: canonical.parent().map(|p| p.to_string_lossy().to_string()),
+        entries,
+    })
+}
+
+#[tauri::command]
+fn create_directory(parent: String, name: String) -> Result<(), String> {
+    let clean = name.trim();
+    if clean.is_empty() || clean.contains(['\\\\', '/', ':']) || clean == "." || clean == ".." {
+        return Err("Enter a valid folder name".into());
+    }
+    let base = PathBuf::from(parent).canonicalize().map_err(|e| e.to_string())?;
+    if !base.is_dir() { return Err("The parent path is not a folder".into()); }
+    fs::create_dir(base.join(clean)).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn open_path(path: String) -> Result<(), String> {
+    let target = PathBuf::from(path);
+    if !target.exists() { return Err("The selected item no longer exists".into()); }
+    Command::new("explorer.exe").arg(target).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn reveal_path(path: String) -> Result<(), String> {
+    let target = PathBuf::from(path);
+    if !target.exists() { return Err("The selected item no longer exists".into()); }
+    if target.is_file() {
+        Command::new("explorer.exe").arg("/select,").arg(target).spawn().map(|_| ()).map_err(|e| e.to_string())
+    } else {
+        open_path(target.to_string_lossy().to_string())
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_version, system_language, load_settings, save_settings])
+        .invoke_handler(tauri::generate_handler![
+            app_version, system_language, load_settings, save_settings,
+            home_directory, list_directory, create_directory, open_path, reveal_path
+        ])
         .setup(|app| {
             let locale = sys_locale::get_locale().unwrap_or_else(|| "en-US".to_string());
             let ukrainian = locale.to_lowercase().starts_with("uk");
-
             let (open_label, hide_label, quit_label) = if ukrainian {
                 ("Відкрити UA OS", "Перейти до Windows", "Закрити UA OS")
             } else {
                 ("Open UA OS", "Switch to Windows", "Exit UA OS")
             };
-
             let open = MenuItem::with_id(app, "open", open_label, true, None::<&str>)?;
             let hide = MenuItem::with_id(app, "hide", hide_label, true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", quit_label, true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &hide, &quit])?;
-
-            // Simple generated green tray glyph keeps the starter independent
-            // from external icon files. A branded multi-resolution icon is
-            // added with the visual identity package.
             let mut rgba = Vec::with_capacity(32 * 32 * 4);
-            for _ in 0..(32 * 32) {
-                rgba.extend_from_slice(&[32, 151, 96, 255]);
-            }
+            for _ in 0..(32 * 32) { rgba.extend_from_slice(&[32, 151, 96, 255]); }
             let tray_image = tauri::image::Image::new_owned(rgba, 32, 32);
-
             TrayIconBuilder::new()
                 .icon(tray_image)
                 .menu(&menu)
                 .tooltip("UA OS")
-                .on_menu_event(|app, event| {
-                    match event.id().as_ref() {
-                        "open" => {
-                            if let Some(window) = app.get_webview_window("main") {
-                                let _ = window.show();
-                                let _ = window.set_focus();
-                            }
-                        }
-                        "hide" => {
-                            if let Some(window) = app.get_webview_window("main") {
-                                let _ = window.hide();
-                            }
-                        }
-                        "quit" => app.exit(0),
-                        _ => {}
-                    }
+                .on_menu_event(|app, event| match event.id().as_ref() {
+                    "open" => if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.show(); let _ = window.set_focus();
+                    },
+                    "hide" => if let Some(window) = app.get_webview_window("main") { let _ = window.hide(); },
+                    "quit" => app.exit(0),
+                    _ => {}
                 })
                 .build(app)?;
-
             Ok(())
         })
         .run(tauri::generate_context!())
