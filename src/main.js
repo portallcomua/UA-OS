@@ -1,0 +1,202 @@
+import "./styles.css";
+
+const translations = {
+  uk: {
+    tagline: "Легке робоче середовище для Windows",
+    home: "Головна",
+    files: "Файли",
+    documents: "Документи",
+    tables: "Таблиці",
+    editor: "Редактор",
+    converter: "Конвертер",
+    wordpress: "WordPress Studio",
+    server: "UAServer",
+    settings: "Налаштування",
+    welcome: "Усе необхідне. Нічого зайвого.",
+    intro: "Ваш портативний робочий простір — швидкий, зрозумілий і доступний офлайн.",
+    workspace: "Робочий простір",
+    quickAccess: "Швидкий доступ",
+    openFiles: "Файловий менеджер",
+    convert: "Перетворити файл",
+    manageServer: "Керування локальним сервером",
+    comingSoon: "Модуль готується до підключення",
+    language: "Мова інтерфейсу",
+    languageAuto: "Автоматично за мовою Windows",
+    ukrainian: "Українська",
+    english: "English",
+    appearance: "Вигляд",
+    systemInfo: "Інформація",
+    version: "Версія",
+    portable: "Портативна збірка",
+    enabledModules: "Модульна система",
+    enabledModulesText: "Функції підключатимуться окремо, коли вони потрібні.",
+    settingsSaved: "Налаштування збережено",
+    homeDescription: "Оберіть інструмент у меню ліворуч.",
+    status: "Початкова збірка",
+    minimizeHint: "Перемикання до Windows і системний трей будуть підключені в наступному етапі."
+  },
+  en: {
+    tagline: "A lightweight desktop environment for Windows",
+    home: "Home",
+    files: "Files",
+    documents: "Documents",
+    tables: "Tables",
+    editor: "Editor",
+    converter: "Converter",
+    wordpress: "WordPress Studio",
+    server: "UAServer",
+    settings: "Settings",
+    welcome: "Everything you need. Nothing you don't.",
+    intro: "Your portable workspace — fast, simple, and available offline.",
+    workspace: "Workspace",
+    quickAccess: "Quick access",
+    openFiles: "File manager",
+    convert: "Convert a file",
+    manageServer: "Manage local server",
+    comingSoon: "Module is being prepared",
+    language: "Interface language",
+    languageAuto: "Automatic — follow Windows language",
+    ukrainian: "Українська",
+    english: "English",
+    appearance: "Appearance",
+    systemInfo: "Information",
+    version: "Version",
+    portable: "Portable build",
+    enabledModules: "Modular system",
+    enabledModulesText: "Features will be loaded separately when needed.",
+    settingsSaved: "Settings saved",
+    homeDescription: "Choose a tool from the menu on the left.",
+    status: "Starter build",
+    minimizeHint: "Windows switching and the system tray will be connected in the next stage."
+  }
+};
+
+const STORAGE_KEY = "uaos.settings.v1";
+const defaultLanguage = (navigator.languages || [navigator.language || "en"])
+  .some((value) => String(value).toLowerCase().startsWith("uk")) ? "uk" : "en";
+
+let settings = { language: "auto" };
+try {
+  settings = { ...settings, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
+} catch {
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+let currentPage = "home";
+const app = document.querySelector("#app");
+
+function language() {
+  return settings.language === "auto" ? defaultLanguage : settings.language;
+}
+
+function t(key) {
+  return translations[language()][key] || translations.en[key] || key;
+}
+
+const navigation = [
+  { id: "home", icon: "⌂", key: "home" },
+  { id: "files", icon: "▤", key: "files" },
+  { id: "documents", icon: "▧", key: "documents" },
+  { id: "tables", icon: "▦", key: "tables" },
+  { id: "editor", icon: "</>", key: "editor" },
+  { id: "converter", icon: "⇄", key: "converter" },
+  { id: "wordpress", icon: "W", key: "wordpress" },
+  { id: "server", icon: "◉", key: "server" }
+];
+
+function iconButton(label, symbol) {
+  return `<button class="icon-button" type="button" aria-label="${label}" title="${label}">${symbol}</button>`;
+}
+
+function render() {
+  document.documentElement.lang = language();
+  app.innerHTML = `
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">UA</div>
+          <div><div class="brand-name">UA OS</div><div class="brand-caption">${t("tagline")}</div></div>
+        </div>
+        <div class="nav-label">${t("workspace")}</div>
+        <nav class="navigation">
+          ${navigation.map((item) => `
+            <button class="nav-item ${currentPage === item.id ? "active" : ""}" data-page="${item.id}">
+              <span class="nav-icon">${item.icon}</span><span>${t(item.key)}</span>
+            </button>`).join("")}
+        </nav>
+        <div class="sidebar-bottom">
+          <button class="nav-item ${currentPage === "settings" ? "active" : ""}" data-page="settings">
+            <span class="nav-icon">⚙</span><span>${t("settings")}</span>
+          </button>
+          <div class="sidebar-version">UA OS · 0.1.0</div>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <div class="breadcrumb">UA OS <span>/</span> ${t(currentPage === "home" ? "home" : currentPage === "settings" ? "settings" : navigation.find(x => x.id === currentPage)?.key || currentPage)}</div>
+          <div class="topbar-actions"><span class="status-dot"></span><span class="status-text">${t("status")}</span>${iconButton(t("settings"), "⚙")}</div>
+        </header>
+        <section class="content">${renderPage()}</section>
+      </main>
+    </div>`;
+  app.querySelectorAll("[data-page]").forEach((button) => {
+    button.addEventListener("click", () => {
+      currentPage = button.dataset.page;
+      render();
+    });
+  });
+  app.querySelector(".topbar .icon-button")?.addEventListener("click", () => {
+    currentPage = "settings";
+    render();
+  });
+  app.querySelector("#language-select")?.addEventListener("change", (event) => {
+    settings.language = event.target.value;
+    saveSettings();
+    render();
+  });
+}
+
+function renderPage() {
+  if (currentPage === "home") {
+    return `
+      <div class="welcome-block">
+        <div class="eyebrow">PORTABLE WORKSPACE</div>
+        <h1>${t("welcome")}</h1>
+        <p>${t("intro")}</p>
+      </div>
+      <div class="section-heading"><h2>${t("quickAccess")}</h2><span>04</span></div>
+      <div class="quick-grid">
+        <button class="quick-card" data-page="files"><span class="card-icon green">▤</span><strong>${t("openFiles")}</strong><small>${t("homeDescription")}</small><span class="card-arrow">↗</span></button>
+        <button class="quick-card" data-page="converter"><span class="card-icon blue">⇄</span><strong>${t("convert")}</strong><small>PDF · Images · Documents · Data</small><span class="card-arrow">↗</span></button>
+        <button class="quick-card" data-page="server"><span class="card-icon amber">◉</span><strong>UAServer</strong><small>${t("manageServer")}</small><span class="card-arrow">↗</span></button>
+        <button class="quick-card" data-page="wordpress"><span class="card-icon violet">W</span><strong>WordPress Studio</strong><small>PHP · CSS · JS · GitHub</small><span class="card-arrow">↗</span></button>
+      </div>
+      <div class="info-panel"><div class="info-symbol">✦</div><div><strong>${t("enabledModules")}</strong><p>${t("enabledModulesText")}</p></div></div>
+      <p class="hint">${t("minimizeHint")}</p>`;
+  }
+  if (currentPage === "settings") {
+    return `
+      <div class="page-heading"><div class="eyebrow">UA OS</div><h1>${t("settings")}</h1><p>${t("systemInfo")}</p></div>
+      <div class="settings-card">
+        <div class="setting-copy"><strong>${t("language")}</strong><p>${t("languageAuto")}</p></div>
+        <select id="language-select" class="select-control">
+          <option value="auto" ${settings.language === "auto" ? "selected" : ""}>${t("languageAuto")}</option>
+          <option value="uk" ${settings.language === "uk" ? "selected" : ""}>${t("ukrainian")}</option>
+          <option value="en" ${settings.language === "en" ? "selected" : ""}>${t("english")}</option>
+        </select>
+      </div>
+      <div class="settings-card">
+        <div class="setting-copy"><strong>${t("version")}</strong><p>0.1.0 · ${t("portable")}</p></div>
+        <span class="pill">Tauri 2</span>
+      </div>`;
+  }
+  const item = navigation.find((entry) => entry.id === currentPage);
+  const title = item ? t(item.key) : currentPage;
+  return `<div class="module-placeholder"><div class="placeholder-icon">${item?.icon || "◇"}</div><div class="eyebrow">UA OS MODULE</div><h1>${title}</h1><p>${t("comingSoon")}</p><span class="pill">${t("status")}</span></div>`;
+}
+
+function saveSettings() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+}
+
+render();
