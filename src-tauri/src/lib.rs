@@ -80,7 +80,7 @@ pub fn run() {
             for _ in 0..(32 * 32) {
                 rgba.extend_from_slice(&[32, 151, 96, 255]);
             }
-            let tray_image = tauri::image::Image::new_owned(32, 32, rgba);
+            let tray_image = tauri::image::Image::new_owned(rgba, 32, 32);
 
             TrayIconBuilder::new()
                 .icon(tray_image)
