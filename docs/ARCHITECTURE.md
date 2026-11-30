@@ -14,7 +14,7 @@ UA OS is a portable Windows desktop workspace, not a replacement Windows kernel 
 - On first launch, use Ukrainian only when the Windows/browser locale starts with `uk`.
 - Every other locale defaults to English.
 - The user can override the automatic choice in Settings.
-- Persist the manual choice in the portable user settings store; do not overwrite it on subsequent launches.
+- Persist the manual choice in data/settings.json beside the portable executable; fall back to the user profile if the portable folder is read-only. Do not overwrite a manual choice on subsequent launches.
 - All visible UI strings must use translation keys. New modules must provide both `uk` and `en` dictionaries.
 
 ## Portable policy
