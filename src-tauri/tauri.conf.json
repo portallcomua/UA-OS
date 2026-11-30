@@ -29,10 +29,6 @@
     }
   },
   "bundle": {
-    "active": true,
-    "targets": ["nsis", "msi"],
-    "category": "Utility",
-    "shortDescription": "Lightweight portable desktop workspace",
-    "longDescription": "UA OS is a modular, portable desktop environment for Windows."
+    "active": false
   }
 }
