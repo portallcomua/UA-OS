@@ -5,6 +5,12 @@ use tauri::{
 };
 
 #[tauri::command]
+fn system_language() -> &'static str {
+    let locale = sys_locale::get_locale().unwrap_or_else(|| "en-US".to_string());
+    if locale.to_lowercase().starts_with("uk") { "uk" } else { "en" }
+}
+
+#[tauri::command]
 fn app_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
@@ -12,7 +18,7 @@ fn app_version() -> &'static str {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_version])
+        .invoke_handler(tauri::generate_handler![app_version, system_language])
         .setup(|app| {
             let locale = sys_locale::get_locale().unwrap_or_else(|| "en-US".to_string());
             let ukrainian = locale.to_lowercase().starts_with("uk");
