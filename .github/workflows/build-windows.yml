@@ -1,0 +1,56 @@
+name: Build UA OS (Windows)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build portable executable
+        run: npm run tauri build
+
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = "src-tauri/target/release/ua-os.exe"
+          if (!(Test-Path $exe)) { throw "UA OS executable was not produced: $exe" }
+          New-Item -ItemType Directory -Force -Path "artifacts/UA-OS" | Out-Null
+          Copy-Item $exe "artifacts/UA-OS/UAOS.exe"
+          Copy-Item README.md "artifacts/UA-OS/README.md"
+          @"
+          UA OS Portable
+          Run UAOS.exe on Windows 10/11.
+          Microsoft Edge WebView2 Runtime is required.
+          "@ | Set-Content "artifacts/UA-OS/START-HERE.txt"
+          Compress-Archive -Path "artifacts/UA-OS/*" -DestinationPath "artifacts/UA-OS-Portable.zip" -Force
+
+      - name: Upload portable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UA-OS-Portable
+          path: artifacts/UA-OS-Portable.zip
+          if-no-files-found: error
