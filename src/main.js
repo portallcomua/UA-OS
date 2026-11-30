@@ -1,5 +1,6 @@
 import "./styles.css";
 import { invoke } from "@tauri-apps/api/core";
+import { mountFileManager } from "./file-manager.js";
 
 const translations = {
   uk: {
@@ -134,6 +135,7 @@ function render() {
         <section class="content">${renderPage()}</section>
       </main>
     </div>`;
+  if (currentPage === "files") mountFileManager(app.querySelector("#file-manager-root"), invoke, language());
   app.querySelectorAll("[data-page]").forEach((button) => {
     button.addEventListener("click", () => {
       currentPage = button.dataset.page;
@@ -152,6 +154,7 @@ function render() {
 }
 
 function renderPage() {
+  if (currentPage === "files") return '<div id="file-manager-root"></div>';
   if (currentPage === "home") {
     return `
       <div class="welcome-block">
