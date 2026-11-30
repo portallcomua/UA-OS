@@ -128,12 +128,23 @@ fn reveal_path(path: String) -> Result<(), String> {
     }
 }
 
+
+#[tauri::command]
+fn launch_program(path: String) -> Result<(), String> {
+    let target = PathBuf::from(path);
+    if !target.is_file() { return Err("The selected executable does not exist".into()); }
+    if target.extension().and_then(|v| v.to_str()).map(|v| v.eq_ignore_ascii_case("exe")) != Some(true) {
+        return Err("Only Windows .exe programs can be launched".into());
+    }
+    Command::new(target).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             app_version, system_language, load_settings, save_settings,
-            home_directory, list_directory, create_directory, open_path, reveal_path
+            home_directory, list_directory, create_directory, open_path, reveal_path, launch_program
         ])
         .setup(|app| {
             let locale = sys_locale::get_locale().unwrap_or_else(|| "en-US".to_string());

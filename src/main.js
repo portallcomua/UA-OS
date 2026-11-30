@@ -1,6 +1,7 @@
 import "./styles.css";
 import { invoke } from "@tauri-apps/api/core";
 import { mountFileManager } from "./file-manager.js";
+import { mountWorkbench } from "./workbench.js";
 
 const translations = {
   uk: {
@@ -136,6 +137,7 @@ function render() {
       </main>
     </div>`;
   if (currentPage === "files") mountFileManager(app.querySelector("#file-manager-root"), invoke, language());
+  if (["documents", "tables", "editor", "converter", "wordpress", "server"].includes(currentPage)) mountWorkbench(app.querySelector("#workbench-root"), invoke, currentPage, language());
   app.querySelectorAll("[data-page]").forEach((button) => {
     button.addEventListener("click", () => {
       currentPage = button.dataset.page;
@@ -188,9 +190,7 @@ function renderPage() {
         <span class="pill">Tauri 2</span>
       </div>`;
   }
-  const item = navigation.find((entry) => entry.id === currentPage);
-  const title = item ? t(item.key) : currentPage;
-  return `<div class="module-placeholder"><div class="placeholder-icon">${item?.icon || "◇"}</div><div class="eyebrow">UA OS MODULE</div><h1>${title}</h1><p>${t("comingSoon")}</p><span class="pill">${t("status")}</span></div>`;
+  return `<div id="workbench-root" data-module="${currentPage}"></div>`;
 }
 
 function saveSettings() {
