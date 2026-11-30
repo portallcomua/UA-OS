@@ -102,7 +102,7 @@ fn list_directory(path: Option<String>) -> Result<DirectoryListing, String> {
 #[tauri::command]
 fn create_directory(parent: String, name: String) -> Result<(), String> {
     let clean = name.trim();
-    if clean.is_empty() || clean.contains(['\\\\', '/', ':']) || clean == "." || clean == ".." {
+    if clean.is_empty() || clean.chars().any(|ch| matches!(ch, '\\' | '/' | ':')) || clean == "." || clean == ".." {
         return Err("Enter a valid folder name".into());
     }
     let base = PathBuf::from(parent).canonicalize().map_err(|e| e.to_string())?;
