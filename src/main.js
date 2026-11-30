@@ -72,16 +72,10 @@ const translations = {
   }
 };
 
-const STORAGE_KEY = "uaos.settings.v1";
 let detectedLanguage = (navigator.languages || [navigator.language || "en"])
   .some((value) => String(value).toLowerCase().startsWith("uk")) ? "uk" : "en";
 
 let settings = { language: "auto" };
-try {
-  settings = { ...settings, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
-} catch {
-  localStorage.removeItem(STORAGE_KEY);
-}
 
 let currentPage = "home";
 const app = document.querySelector("#app");
@@ -197,10 +191,17 @@ function renderPage() {
 }
 
 function saveSettings() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  invoke("save_settings", { settings }).catch(() => {});
 }
 
 render();
+
+invoke("load_settings").then((saved) => {
+  if (saved && typeof saved === "object") {
+    settings = { ...settings, ...saved };
+    render();
+  }
+}).catch(() => {});
 
 // Prefer the actual Windows system locale supplied by the native Rust layer.
 // The browser locale remains a safe fallback when running the frontend in a browser.
