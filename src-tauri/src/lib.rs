@@ -130,7 +130,7 @@ fn reveal_path(path: String) -> Result<(), String> {
 
 
 #[tauri::command]
-fn launch_program(path: String) -> Result<(), String> {
+fn switch_to_windows(app: tauri::AppHandle) -> Result<(), String> {\n    let window = app.get_webview_window("main").ok_or_else(|| "UA OS window was not found".to_string())?;\n    window.hide().map_err(|e| format!("Cannot switch to Windows: {e}"))\n}\n\n#[tauri::command]\nfn launch_program(path: String) -> Result<(), String> {
     let target = PathBuf::from(path);
     if !target.is_file() { return Err("The selected executable does not exist".into()); }
     if target.extension().and_then(|v| v.to_str()).map(|v| v.eq_ignore_ascii_case("exe")) != Some(true) {
@@ -144,7 +144,7 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             app_version, system_language, load_settings, save_settings,
-            home_directory, list_directory, create_directory, open_path, reveal_path, launch_program
+            home_directory, list_directory, create_directory, open_path, reveal_path, launch_program, switch_to_windows
         ])
         .setup(|app| {
             let locale = sys_locale::get_locale().unwrap_or_else(|| "en-US".to_string());
