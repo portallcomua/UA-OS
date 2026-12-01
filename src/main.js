@@ -149,7 +149,8 @@ function render() {
     button.disabled = true;
     try { await invoke("switch_to_windows"); }
     catch (error) { button.disabled = false; button.textContent = String(error); }
-  });\n  app.querySelector(".topbar .icon-button")?.addEventListener("click", () => {
+  });
+  app.querySelector(".topbar .icon-button")?.addEventListener("click", () => {
     currentPage = "settings";
     render();
   });
