@@ -144,7 +144,12 @@ function render() {
       render();
     });
   });
-  app.querySelector("#switch-windows")?.addEventListener("click", async () => {\n    const button = app.querySelector("#switch-windows");\n    button.disabled = true;\n    try { await invoke("switch_to_windows"); }\n    catch (error) { button.disabled = false; button.textContent = String(error); }\n  });\n  app.querySelector(".topbar .icon-button")?.addEventListener("click", () => {
+  app.querySelector("#switch-windows")?.addEventListener("click", async () => {
+    const button = app.querySelector("#switch-windows");
+    button.disabled = true;
+    try { await invoke("switch_to_windows"); }
+    catch (error) { button.disabled = false; button.textContent = String(error); }
+  });\n  app.querySelector(".topbar .icon-button")?.addEventListener("click", () => {
     currentPage = "settings";
     render();
   });
