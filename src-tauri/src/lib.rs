@@ -129,6 +129,7 @@ fn copy_path(path: String, destination: String) -> Result<(), String> {
     let source = PathBuf::from(path).canonicalize().map_err(|e| e.to_string())?;
     let dest = PathBuf::from(destination).canonicalize().map_err(|e| e.to_string())?;
     if !dest.is_dir() { return Err("Destination must be an existing folder".into()); }
+    if dest.starts_with(&source) { return Err("Cannot copy a folder into itself".into()); }
     let target = dest.join(source.file_name().ok_or("Invalid source name")?);
     if target.exists() { return Err("An item with that name already exists".into()); }
     copy_recursive(&source, &target)
@@ -139,9 +140,13 @@ fn move_path(path: String, destination: String) -> Result<(), String> {
     let source = PathBuf::from(path).canonicalize().map_err(|e| e.to_string())?;
     let dest = PathBuf::from(destination).canonicalize().map_err(|e| e.to_string())?;
     if !dest.is_dir() { return Err("Destination must be an existing folder".into()); }
+    if dest.starts_with(&source) { return Err("Cannot move a folder into itself".into()); }
     let target = dest.join(source.file_name().ok_or("Invalid source name")?);
     if target.exists() { return Err("An item with that name already exists".into()); }
-    fs::rename(source, target).map_err(|e| format!("Cannot move item: {e}"))
+    match fs::rename(&source, &target) {
+        Ok(()) => Ok(()),
+        Err(_) => { copy_recursive(&source, &target)?; if source.is_dir() { fs::remove_dir_all(source).map_err(|e| e.to_string()) } else { fs::remove_file(source).map_err(|e| e.to_string()) } }
+    }
 }
 
 #[tauri::command]
