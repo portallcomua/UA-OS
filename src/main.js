@@ -77,7 +77,7 @@ const translations = {
 let detectedLanguage = (navigator.languages || [navigator.language || "en"])
   .some((value) => String(value).toLowerCase().startsWith("uk")) ? "uk" : "en";
 
-let settings = { language: "auto" };
+let settings = { language: "auto", startup: false };
 
 let currentPage = "home";
 const app = document.querySelector("#app");
@@ -154,6 +154,15 @@ function render() {
     currentPage = "settings";
     render();
   });
+  app.querySelector("#startup-toggle")?.addEventListener("change", async (event) => {
+    const enabled = event.target.checked;
+    try { await invoke("set_startup", { enabled }); settings.startup = enabled; saveSettings(); }
+    catch (error) { event.target.checked = !enabled; window.alert(String(error)); }
+  });
+  app.querySelector("#shortcut-create")?.addEventListener("click", async () => {
+    try { await invoke("create_desktop_shortcut"); window.alert(language() === "uk" ? "Ярлик створено." : "Shortcut created."); }
+    catch (error) { window.alert(String(error)); }
+  });
   app.querySelector("#language-select")?.addEventListener("change", (event) => {
     settings.language = event.target.value;
     saveSettings();
@@ -190,6 +199,14 @@ function renderPage() {
           <option value="uk" ${settings.language === "uk" ? "selected" : ""}>${t("ukrainian")}</option>
           <option value="en" ${settings.language === "en" ? "selected" : ""}>${t("english")}</option>
         </select>
+      </div>
+      <div class="settings-card">
+        <div class="setting-copy"><strong>${language() === "uk" ? "Автозапуск із Windows" : "Start with Windows"}</strong><p>${language() === "uk" ? "Запускати UA OS під час входу у Windows. Можна вимкнути будь-коли." : "Launch UA OS when you sign in to Windows. You can disable this anytime."}</p></div>
+        <input id="startup-toggle" type="checkbox" ${settings.startup ? "checked" : ""} aria-label="Start UA OS with Windows">
+      </div>
+      <div class="settings-card">
+        <div class="setting-copy"><strong>${language() === "uk" ? "Ярлик на робочому столі" : "Desktop shortcut"}</strong><p>${language() === "uk" ? "Створити ярлик UA OS на робочому столі." : "Create a UA OS shortcut on your desktop."}</p></div>
+        <button id="shortcut-create" class="tool-button">${language() === "uk" ? "Створити ярлик" : "Create shortcut"}</button>
       </div>
       <div class="settings-card">
         <div class="setting-copy"><strong>${t("version")}</strong><p>0.1.0 · ${t("portable")}</p></div>
