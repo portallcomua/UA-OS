@@ -275,6 +275,12 @@ pub fn run() {
                     _ => {}
                 })
                 .build(app)?;
+            let marker = settings_file().parent().unwrap_or_else(|| Path::new(".")).join("first-run-shortcut-created");
+            if !marker.exists() {
+                if create_desktop_shortcut().is_ok() {
+                    let _ = fs::write(marker, b"created");
+                }
+            }
             Ok(())
         })
         .run(tauri::generate_context!())
