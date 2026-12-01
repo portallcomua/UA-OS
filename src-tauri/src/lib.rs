@@ -110,6 +110,52 @@ fn create_directory(parent: String, name: String) -> Result<(), String> {
     fs::create_dir(base.join(clean)).map_err(|e| e.to_string())
 }
 
+fn copy_recursive(source: &Path, target: &Path) -> Result<(), String> {
+    if source.is_dir() {
+        fs::create_dir_all(target).map_err(|e| e.to_string())?;
+        for item in fs::read_dir(source).map_err(|e| e.to_string())? {
+            let item = item.map_err(|e| e.to_string())?;
+            copy_recursive(&item.path(), &target.join(item.file_name()))?;
+        }
+    } else {
+        if let Some(parent) = target.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
+        fs::copy(source, target).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn copy_path(path: String, destination: String) -> Result<(), String> {
+    let source = PathBuf::from(path).canonicalize().map_err(|e| e.to_string())?;
+    let dest = PathBuf::from(destination).canonicalize().map_err(|e| e.to_string())?;
+    if !dest.is_dir() { return Err("Destination must be an existing folder".into()); }
+    let target = dest.join(source.file_name().ok_or("Invalid source name")?);
+    if target.exists() { return Err("An item with that name already exists".into()); }
+    copy_recursive(&source, &target)
+}
+
+#[tauri::command]
+fn move_path(path: String, destination: String) -> Result<(), String> {
+    let source = PathBuf::from(path).canonicalize().map_err(|e| e.to_string())?;
+    let dest = PathBuf::from(destination).canonicalize().map_err(|e| e.to_string())?;
+    if !dest.is_dir() { return Err("Destination must be an existing folder".into()); }
+    let target = dest.join(source.file_name().ok_or("Invalid source name")?);
+    if target.exists() { return Err("An item with that name already exists".into()); }
+    fs::rename(source, target).map_err(|e| format!("Cannot move item: {e}"))
+}
+
+#[tauri::command]
+fn rename_path(path: String, new_name: String) -> Result<(), String> {
+    let source = PathBuf::from(path).canonicalize().map_err(|e| e.to_string())?;
+    let name = new_name.trim();
+    if name.is_empty() || name == "." || name == ".." || name.chars().any(|c| matches!(c, '\\' | '/' | ':')) {
+        return Err("Enter a valid new name".into());
+    }
+    let target = source.parent().ok_or("Invalid source path")?.join(name);
+    if target.exists() { return Err("An item with that name already exists".into()); }
+    fs::rename(source, target).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn open_path(path: String) -> Result<(), String> {
     let target = PathBuf::from(path);
@@ -150,7 +196,7 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             app_version, system_language, load_settings, save_settings,
-            home_directory, list_directory, create_directory, open_path, reveal_path, launch_program, switch_to_windows
+            home_directory, list_directory, create_directory, copy_path, move_path, rename_path, open_path, reveal_path, launch_program, switch_to_windows
         ])
         .setup(|app| {
             let locale = sys_locale::get_locale().unwrap_or_else(|| "en-US".to_string());
