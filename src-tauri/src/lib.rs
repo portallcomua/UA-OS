@@ -44,6 +44,37 @@ fn system_language() -> &'static str {
 }
 
 #[tauri::command]
+fn set_startup(enabled: bool) -> Result<(), String> {
+    let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+    let key = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+    let mut command = Command::new("reg.exe");
+    if enabled {
+        command.args(["add", key, "/v", "UAOS", "/t", "REG_SZ", "/d"])
+            .arg(executable.to_string_lossy().to_string()).arg("/f");
+    } else {
+        command.args(["delete", key, "/v", "UAOS", "/f"]);
+    }
+    let output = command.output().map_err(|e| e.to_string())?;
+    if output.status.success() { Ok(()) }
+    else if !enabled { Ok(()) }
+    else { Err(String::from_utf8_lossy(&output.stderr).to_string()) }
+}
+
+#[tauri::command]
+fn create_desktop_shortcut() -> Result<(), String> {
+    let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+    let desktop = std::env::var_os("USERPROFILE").map(PathBuf::from)
+        .ok_or("Cannot locate the Windows user profile")?.join("Desktop");
+    fs::create_dir_all(&desktop).map_err(|e| e.to_string())?;
+    let shortcut = desktop.join("UA OS.lnk");
+    let script = "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($args[0]);$s.TargetPath=$args[1];$s.WorkingDirectory=[IO.Path]::GetDirectoryName($args[1]);$s.Description='UA OS portable workspace';$s.Save()";
+    let output = Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script, shortcut.to_string_lossy().as_ref(), executable.to_string_lossy().as_ref()])
+        .output().map_err(|e| e.to_string())?;
+    if output.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&output.stderr).to_string()) }
+}
+
+#[tauri::command]
 fn app_version() -> &'static str { env!("CARGO_PKG_VERSION") }
 
 #[derive(Serialize)]
@@ -200,7 +231,7 @@ fn launch_program(path: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            app_version, system_language, load_settings, save_settings,
+            app_version, system_language, load_settings, save_settings, set_startup, create_desktop_shortcut,
             home_directory, list_directory, create_directory, copy_path, move_path, rename_path, open_path, reveal_path, launch_program, switch_to_windows
         ])
         .setup(|app| {
