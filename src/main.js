@@ -36,7 +36,7 @@ const translations = {
     settingsSaved: "Налаштування збережено",
     homeDescription: "Оберіть інструмент у меню ліворуч.",
     status: "Початкова збірка",
-    minimizeHint: "Перемикання до Windows і системний трей будуть підключені в наступному етапі."
+    minimizeHint: "Щоб повернутися до Windows, натисніть «Перейти до Windows». UA OS залишиться в системному треї — натисніть її значок, щоб повернутися."
   },
   en: {
     tagline: "A lightweight desktop environment for Windows",
@@ -70,7 +70,7 @@ const translations = {
     settingsSaved: "Settings saved",
     homeDescription: "Choose a tool from the menu on the left.",
     status: "Starter build",
-    minimizeHint: "Windows switching and the system tray will be connected in the next stage."
+    minimizeHint: "Select “Switch to Windows” to show your Windows desktop. UA OS stays in the system tray; select its icon to return."
   }
 };
 
@@ -131,7 +131,7 @@ function render() {
       <main class="main">
         <header class="topbar">
           <div class="breadcrumb">UA OS <span>/</span> ${t(currentPage === "home" ? "home" : currentPage === "settings" ? "settings" : navigation.find(x => x.id === currentPage)?.key || currentPage)}</div>
-          <div class="topbar-actions"><span class="status-dot"></span><span class="status-text">${t("status")}</span>${iconButton(t("settings"), "⚙")}</div>
+          <div class="topbar-actions"><span class="status-dot"></span><span class="status-text">${t("status")}</span><button class="switch-windows" id="switch-windows" type="button">${language() === "uk" ? "↙ Перейти до Windows" : "↙ Switch to Windows"}</button>${iconButton(t("settings"), "⚙")}</div>
         </header>
         <section class="content">${renderPage()}</section>
       </main>
@@ -144,7 +144,7 @@ function render() {
       render();
     });
   });
-  app.querySelector(".topbar .icon-button")?.addEventListener("click", () => {
+  app.querySelector("#switch-windows")?.addEventListener("click", async () => {\n    const button = app.querySelector("#switch-windows");\n    button.disabled = true;\n    try { await invoke("switch_to_windows"); }\n    catch (error) { button.disabled = false; button.textContent = String(error); }\n  });\n  app.querySelector(".topbar .icon-button")?.addEventListener("click", () => {
     currentPage = "settings";
     render();
   });
