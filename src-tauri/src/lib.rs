@@ -226,6 +226,53 @@ fn reveal_path(path: String) -> Result<(), String> {
 }
 
 
+fn set_registry_value(key: &str, name: Option<&str>, value: &str) -> Result<(), String> {
+    let mut command = Command::new("reg.exe");
+    command.args(["add", key]);
+    if let Some(value_name) = name { command.args(["/v", value_name]); } else { command.arg("/ve"); }
+    let output = command.args(["/t", "REG_SZ", "/d", value, "/f"]).output().map_err(|e| e.to_string())?;
+    if output.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&output.stderr).to_string()) }
+}
+
+#[tauri::command]
+fn install_context_menu() -> Result<(), String> {
+    let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+    let command = format!("\\"{}\\" --open \\"%1\\"", executable.to_string_lossy());
+    let background_command = format!("\\"{}\\" --open \\"%V\\"", executable.to_string_lossy());
+    let items = [
+        ("HKCU\\Software\\Classes\\*\\shell\\UAOS", "Open in UA OS", command.as_str()),
+        ("HKCU\\Software\\Classes\\Directory\\shell\\UAOS", "Open in UA OS", command.as_str()),
+        ("HKCU\\Software\\Classes\\Directory\\Background\\shell\\UAOS", "Open in UA OS", background_command.as_str()),
+    ];
+    for (key, label, launch) in items {
+        set_registry_value(key, None, label)?;
+        set_registry_value(key, Some("Icon"), &executable.to_string_lossy())?;
+        set_registry_value(&format!("{}\\command", key), None, launch)?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn remove_context_menu() -> Result<(), String> {
+    for key in [
+        "HKCU\\Software\\Classes\\*\\shell\\UAOS",
+        "HKCU\\Software\\Classes\\Directory\\shell\\UAOS",
+        "HKCU\\Software\\Classes\\Directory\\Background\\shell\\UAOS",
+    ] {
+        let _ = Command::new("reg.exe").args(["delete", key, "/f"]).output();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn get_open_argument() -> Option<String> {
+    let mut args = std::env::args().skip(1);
+    while let Some(argument) = args.next() {
+        if argument == "--open" { return args.next(); }
+    }
+    None
+}
+
 #[tauri::command]
 fn switch_to_windows(app: tauri::AppHandle) -> Result<(), String> {
     let window = app.get_webview_window("main").ok_or_else(|| "UA OS window was not found".to_string())?;
@@ -247,7 +294,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            app_version, system_language, load_settings, save_settings, get_startup, set_startup, create_desktop_shortcut,
+            app_version, system_language, load_settings, save_settings, get_startup, set_startup, create_desktop_shortcut, install_context_menu, remove_context_menu, get_open_argument,
             home_directory, list_directory, create_directory, copy_path, move_path, rename_path, recycle_path, open_path, reveal_path, launch_program, switch_to_windows
         ])
         .setup(|app| {
