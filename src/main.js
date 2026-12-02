@@ -166,7 +166,13 @@ function render() {
     try { await invoke("create_desktop_shortcut"); window.alert(language() === "uk" ? "Ярлик створено." : "Shortcut created."); }
     catch (error) { window.alert(String(error)); }
   });
-  app.querySelectorAll("[data-module-toggle]").forEach((control) => control.addEventListener("change", () => {\n    settings.modules = { ...settings.modules, [control.dataset.moduleToggle]: control.checked };\n    if (!control.checked && currentPage === control.dataset.moduleToggle) currentPage = "home";\n    saveSettings();\n    render();\n  }));\n  app.querySelector("#language-select")?.addEventListener("change", (event) => {
+  app.querySelectorAll("[data-module-toggle]").forEach((control) => control.addEventListener("change", () => {
+    settings.modules = { ...settings.modules, [control.dataset.moduleToggle]: control.checked };
+    if (!control.checked && currentPage === control.dataset.moduleToggle) currentPage = "home";
+    saveSettings();
+    render();
+  }));
+  app.querySelector("#language-select")?.addEventListener("change", (event) => {
     settings.language = event.target.value;
     saveSettings();
     render();
