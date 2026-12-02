@@ -2,6 +2,7 @@ import "./styles.css";
 import { invoke } from "@tauri-apps/api/core";
 import { mountFileManager } from "./file-manager.js";
 import { mountWorkbench } from "./workbench.js";
+import { mountProcessor } from "./processor.js";
 
 const translations = {
   uk: {
@@ -93,6 +94,7 @@ function t(key) {
 const navigation = [
   { id: "home", icon: "⌂", key: "home" },
   { id: "files", icon: "▤", key: "files" },
+  { id: "processor", icon: "⇧", key: "processor" },
   { id: "documents", icon: "▧", key: "documents" },
   { id: "tables", icon: "▦", key: "tables" },
   { id: "editor", icon: "</>", key: "editor" },
@@ -137,6 +139,7 @@ function render() {
       </main>
     </div>`;
   if (currentPage === "files") mountFileManager(app.querySelector("#file-manager-root"), invoke, language());
+  if (currentPage === "processor") mountProcessor(app.querySelector("#processor-root"), invoke, language());
   if (["documents", "tables", "editor", "converter", "wordpress", "server"].includes(currentPage)) mountWorkbench(app.querySelector("#workbench-root"), invoke, currentPage, language());
   app.querySelectorAll("[data-page]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -172,6 +175,7 @@ function render() {
 
 function renderPage() {
   if (currentPage === "files") return '<div id="file-manager-root"></div>';
+  if (currentPage === "processor") return '<div id="processor-root"></div>';
   if (currentPage === "home") {
     return `
       <div class="welcome-block">
