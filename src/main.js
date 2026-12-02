@@ -127,7 +127,7 @@ function render() {
           <button class="nav-item ${currentPage === "settings" ? "active" : ""}" data-page="settings">
             <span class="nav-icon">⚙</span><span>${t("settings")}</span>
           </button>
-          <div class="sidebar-version">UA OS · 0.1.0</div>
+          <div class="sidebar-version">UA OS · 0.2.0</div>
         </div>
       </aside>
       <main class="main">
@@ -213,7 +213,7 @@ function renderPage() {
         <button id="shortcut-create" class="tool-button">${language() === "uk" ? "Створити ярлик" : "Create shortcut"}</button>
       </div>
       <div class="settings-card">
-        <div class="setting-copy"><strong>${t("version")}</strong><p>0.1.0 · ${t("portable")}</p></div>
+        <div class="setting-copy"><strong>${t("version")}</strong><p>0.2.0 · ${t("portable")}</p></div>
         <span class="pill">Tauri 2</span>
       </div>`;
   }
