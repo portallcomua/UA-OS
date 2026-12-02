@@ -262,6 +262,14 @@ invoke("load_settings").then((saved) => {
   }
 }).catch(() => {});
 
+invoke("get_open_argument").then((path) => {
+  if (path) {
+    window.__uaosOpenPath = path;
+    currentPage = "files";
+    render();
+  }
+}).catch(() => {});
+
 invoke("get_startup").then((enabled) => {
   settings.startup = Boolean(enabled);
   if (currentPage === "settings") render();
