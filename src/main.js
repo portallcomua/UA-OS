@@ -218,6 +218,17 @@ function renderPage() {
         <div class="setting-copy"><strong>${language() === "uk" ? "Ярлик на робочому столі" : "Desktop shortcut"}</strong><p>${language() === "uk" ? "Створити ярлик UA OS на робочому столі." : "Create a UA OS shortcut on your desktop."}</p></div>
         <button id="shortcut-create" class="tool-button">${language() === "uk" ? "Створити ярлик" : "Create shortcut"}</button>
       </div>
+      <div class="page-heading"><h2>${language() === "uk" ? "Модулі робочого простору" : "Workspace modules"}</h2><p>${language() === "uk" ? "Увімкніть лише потрібні інструменти." : "Enable only the tools you need."}</p></div>
+      ${[
+        ["files", language() === "uk" ? "Файловий менеджер" : "File manager"],
+        ["processor", language() === "uk" ? "Центр обробки файлів" : "File processing center"],
+        ["documents", language() === "uk" ? "Документи" : "Documents"],
+        ["tables", language() === "uk" ? "Таблиці" : "Tables"],
+        ["editor", language() === "uk" ? "Редактор" : "Editor"],
+        ["converter", language() === "uk" ? "Конвертер" : "Converter"],
+        ["wordpress", "WordPress Studio"],
+        ["server", "UAServer"]
+      ].map(([id, label]) => `<div class="settings-card"><div class="setting-copy"><strong>${label}</strong></div><input type="checkbox" data-module-toggle="${id}" ${settings.modules?.[id] !== false ? "checked" : ""} aria-label="${label}"></div>`).join("")}
       <div class="settings-card">
         <div class="setting-copy"><strong>${t("version")}</strong><p>0.2.0 · ${t("portable")}</p></div>
         <span class="pill">Tauri 2</span>
