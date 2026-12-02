@@ -250,6 +250,11 @@ invoke("load_settings").then((saved) => {
   }
 }).catch(() => {});
 
+invoke("get_startup").then((enabled) => {
+  settings.startup = Boolean(enabled);
+  if (currentPage === "settings") render();
+}).catch(() => {});
+
 // Prefer the actual Windows system locale supplied by the native Rust layer.
 // The browser locale remains a safe fallback when running the frontend in a browser.
 invoke("system_language").then((value) => {
