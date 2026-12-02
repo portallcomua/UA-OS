@@ -1,3 +1,4 @@
+import { open } from "@tauri-apps/plugin-dialog";
 export async function mountFileManager(root, invoke, lang) {
   if (!root) return;
   const uk = lang === "uk";
@@ -18,7 +19,7 @@ export async function mountFileManager(root, invoke, lang) {
     if (!selected.size) return;
     let destination = currentPath;
     let newName = "";
-    if (operation === "copy" || operation === "move") { destination = window.prompt(words.destination, currentPath); if (!destination) return; }
+    if (operation === "copy" || operation === "move") { destination = await open({ directory: true, multiple: false, title: words.destination }); if (!destination) return; }
     if (operation === "rename") { if (selected.size !== 1) { message("Select exactly one item", true); return; } newName = window.prompt(words.newName); if (!newName) return; }
     const items = [...selected]; let completed = 0;
     for (const path of items) {
