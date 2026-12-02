@@ -239,6 +239,7 @@ fn launch_program(path: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             app_version, system_language, load_settings, save_settings, get_startup, set_startup, create_desktop_shortcut,
             home_directory, list_directory, create_directory, copy_path, move_path, rename_path, open_path, reveal_path, launch_program, switch_to_windows
