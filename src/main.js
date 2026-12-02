@@ -78,7 +78,7 @@ const translations = {
 let detectedLanguage = (navigator.languages || [navigator.language || "en"])
   .some((value) => String(value).toLowerCase().startsWith("uk")) ? "uk" : "en";
 
-let settings = { language: "auto", startup: false };
+let settings = { language: "auto", startup: false, modules: { files:true, processor:true, documents:true, tables:true, editor:true, converter:true, wordpress:true, server:true } };
 
 let currentPage = "home";
 const app = document.querySelector("#app");
@@ -118,7 +118,7 @@ function render() {
         </div>
         <div class="nav-label">${t("workspace")}</div>
         <nav class="navigation">
-          ${navigation.map((item) => `
+          ${navigation.filter((item) => item.id === "home" || settings.modules?.[item.id] !== false).map((item) => `
             <button class="nav-item ${currentPage === item.id ? "active" : ""}" data-page="${item.id}">
               <span class="nav-icon">${item.icon}</span><span>${t(item.key)}</span>
             </button>`).join("")}
@@ -166,7 +166,7 @@ function render() {
     try { await invoke("create_desktop_shortcut"); window.alert(language() === "uk" ? "Ярлик створено." : "Shortcut created."); }
     catch (error) { window.alert(String(error)); }
   });
-  app.querySelector("#language-select")?.addEventListener("change", (event) => {
+  app.querySelectorAll("[data-module-toggle]").forEach((control) => control.addEventListener("change", () => {\n    settings.modules = { ...settings.modules, [control.dataset.moduleToggle]: control.checked };\n    if (!control.checked && currentPage === control.dataset.moduleToggle) currentPage = "home";\n    saveSettings();\n    render();\n  }));\n  app.querySelector("#language-select")?.addEventListener("change", (event) => {
     settings.language = event.target.value;
     saveSettings();
     render();
