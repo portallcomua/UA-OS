@@ -138,7 +138,7 @@ function render() {
         <section class="content">${renderPage()}</section>
       </main>
     </div>`;
-  if (currentPage === "files") mountFileManager(app.querySelector("#file-manager-root"), invoke, language());
+  if (currentPage === "files") mountFileManager(app.querySelector("#file-manager-root"), invoke, language(), window.__uaosOpenPath || null);
   if (currentPage === "processor") mountProcessor(app.querySelector("#processor-root"), invoke, language());
   if (["documents", "tables", "editor", "converter", "wordpress", "server"].includes(currentPage)) mountWorkbench(app.querySelector("#workbench-root"), invoke, currentPage, language());
   app.querySelectorAll("[data-page]").forEach((button) => {
@@ -161,6 +161,14 @@ function render() {
     const enabled = event.target.checked;
     try { await invoke("set_startup", { enabled }); settings.startup = enabled; saveSettings(); }
     catch (error) { event.target.checked = !enabled; window.alert(String(error)); }
+  });
+  app.querySelector("#context-install")?.addEventListener("click", async () => {
+    try { await invoke("install_context_menu"); window.alert(language() === "uk" ? "Пункти меню Провідника додано." : "Explorer menu items installed."); }
+    catch (error) { window.alert(String(error)); }
+  });
+  app.querySelector("#context-remove")?.addEventListener("click", async () => {
+    try { await invoke("remove_context_menu"); window.alert(language() === "uk" ? "Пункти меню Провідника видалено." : "Explorer menu items removed."); }
+    catch (error) { window.alert(String(error)); }
   });
   app.querySelector("#shortcut-create")?.addEventListener("click", async () => {
     try { await invoke("create_desktop_shortcut"); window.alert(language() === "uk" ? "Ярлик створено." : "Shortcut created."); }
@@ -217,6 +225,10 @@ function renderPage() {
       <div class="settings-card">
         <div class="setting-copy"><strong>${language() === "uk" ? "Ярлик на робочому столі" : "Desktop shortcut"}</strong><p>${language() === "uk" ? "Створити ярлик UA OS на робочому столі." : "Create a UA OS shortcut on your desktop."}</p></div>
         <button id="shortcut-create" class="tool-button">${language() === "uk" ? "Створити ярлик" : "Create shortcut"}</button>
+      </div>
+      <div class="settings-card">
+        <div class="setting-copy"><strong>${language() === "uk" ? "Контекстне меню Провідника" : "File Explorer context menu"}</strong><p>${language() === "uk" ? "Додати або прибрати пункт «Відкрити в UA OS» для файлів і тек." : "Add or remove “Open in UA OS” for files and folders."}</p></div>
+        <div class="wb-toolbar"><button id="context-install" class="tool-button">${language() === "uk" ? "Увімкнути" : "Install"}</button><button id="context-remove" class="tool-button">${language() === "uk" ? "Вимкнути" : "Remove"}</button></div>
       </div>
       <div class="page-heading"><h2>${language() === "uk" ? "Модулі робочого простору" : "Workspace modules"}</h2><p>${language() === "uk" ? "Увімкніть лише потрібні інструменти." : "Enable only the tools you need."}</p></div>
       ${[
