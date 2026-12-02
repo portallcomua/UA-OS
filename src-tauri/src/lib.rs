@@ -33,7 +33,13 @@ fn load_settings() -> serde_json::Value {
 
 #[tauri::command]
 fn save_settings(settings: serde_json::Value) -> Result<(), String> {
-    let content = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
+    let mut merged = load_settings();
+    if let (Some(existing), Some(incoming)) = (merged.as_object_mut(), settings.as_object()) {
+        for (key, value) in incoming { existing.insert(key.clone(), value.clone()); }
+    } else {
+        merged = settings;
+    }
+    let content = serde_json::to_string_pretty(&merged).map_err(|e| e.to_string())?;
     fs::write(settings_file(), content).map_err(|e| e.to_string())
 }
 
