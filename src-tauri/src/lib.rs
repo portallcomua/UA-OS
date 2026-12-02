@@ -190,6 +190,12 @@ fn move_path(path: String, destination: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn recycle_path(path: String) -> Result<(), String> {
+    let target = PathBuf::from(path).canonicalize().map_err(|e| e.to_string())?;
+    trash::delete(target).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn rename_path(path: String, new_name: String) -> Result<(), String> {
     let source = PathBuf::from(path).canonicalize().map_err(|e| e.to_string())?;
     let name = new_name.trim();
@@ -242,7 +248,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             app_version, system_language, load_settings, save_settings, get_startup, set_startup, create_desktop_shortcut,
-            home_directory, list_directory, create_directory, copy_path, move_path, rename_path, open_path, reveal_path, launch_program, switch_to_windows
+            home_directory, list_directory, create_directory, copy_path, move_path, rename_path, recycle_path, open_path, reveal_path, launch_program, switch_to_windows
         ])
         .setup(|app| {
             let locale = sys_locale::get_locale().unwrap_or_else(|| "en-US".to_string());
