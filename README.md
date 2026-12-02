@@ -2,39 +2,47 @@
 
 **One Workspace. Everything You Need.**
 
-UA OS is a lightweight, portable desktop workspace for Windows. It is designed to bring essential everyday tools into one simple, modular environment without replacing Windows itself.
+UA OS — портативне повноекранне робоче середовище для Windows 10/11. Воно працює поверх Windows і не замінює операційну систему.
 
-## Current starter foundation
+## Запуск
 
-- Tauri 2 + Rust desktop shell.
-- Lightweight Vite frontend.
-- Full-screen workspace window.
-- System-tray menu with Open UA OS, Switch to Windows, and Exit.
-- Ukrainian/English localization foundation.
-- Automatic first-run language: Ukrainian only when the device locale is Ukrainian; English for every other locale.
-- Manual language override in Settings, persisted in `data/settings.json` beside the portable executable (with a user-profile fallback when the folder is read-only).
-- Native Windows system-locale detection, with Ukrainian selected only for `uk` and English for every other locale.
-- A Windows GitHub Actions workflow that builds a portable ZIP without generating an installer.
+1. Завантажте та розпакуйте `UA-OS-Portable.zip` у постійну папку або на зовнішній диск.
+2. Запустіть `UAOS.exe`.
+3. Під час першого запуску програма створить ярлик **UA OS** на робочому столі.
+4. Для повернення до Windows натисніть **«Перейти до Windows»**. UA OS залишиться в системному треї; натисніть її значок, щоб повернутися.
 
-## Language behavior
+Потрібен Microsoft Edge WebView2 Runtime (зазвичай уже встановлений у Windows 10/11).
 
-The native Windows locale is checked on first launch. A locale beginning with `uk` selects Ukrainian. All other locales select English. The user can select Automatic, Ukrainian, or English in Settings.
+## Можливості поточної збірки 0.2.0
 
-## Development
+- Повноекранне робоче середовище Tauri 2.
+- Системний трей: повернення до UA OS, перехід на робочий стіл Windows і вихід.
+- Українська мова для української локалі Windows; англійська — для всіх інших. Мову можна змінити вручну.
+- Автоматичний ярлик при першому запуску та ручне створення ярлика.
+- Опційний автозапуск Windows із читанням фактичного стану реєстру.
+- Файловий менеджер: перегляд тек, створення тек, відкриття файлів, мультивибір, копіювання, переміщення через системний вибір теки, перейменування та переміщення до Кошика.
+- Центр пакетної обробки: конвертація PNG/JPEG/WebP, CSV/TSV у JSON, JSON у CSV, очищення тексту; черга, індикатор прогресу, скасування, повторний запуск у поточному сеансі та збереження історії.
+- Редактор тексту, перегляд документів, таблиці CSV/TSV з базовими формулами, конвертер і швидкий доступ до локальних WordPress/UAServer тек.
+- Перемикачі модулів у налаштуваннях.
 
-Requirements: Node.js LTS, Rust stable, and the Windows build tools required by Tauri 2.
+## Портативність та оновлення
+
+- Налаштування зберігаються у папці `data` поруч із `UAOS.exe`.
+- Для оновлення закрийте UA OS, замініть `UAOS.exe` новою версією та залиште папку `data` без змін.
+- Для перенесення на інший диск або USB скопіюйте всю папку UA OS. Після перенесення запустіть `UAOS.exe` з нового місця.
+- Не видаляйте `data/settings.json`, якщо потрібно зберегти мову, автозапуск та налаштування модулів.
+
+## Розробка
+
+Потрібні Node.js LTS, Rust stable та інструменти збірки Windows для Tauri 2.
 
 ```bash
 npm install
 npm run tauri dev
-```
-
-Create a production build:
-
-```bash
 npm run tauri build
 ```
 
-> The current repository is an early starter foundation. The Windows workflow is being used to validate the executable build. First-run setup, desktop shortcut and startup opt-ins, Windows Explorer context-menu integration, file conversion engines, and the full application modules are still planned implementation stages, not completed features.
+## Заплановані етапи
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for architecture and release stages.
+Інтеграція контекстного меню Провідника Windows, повноцінна система сторонніх розширень, розширені редактори офісних документів і таблиць, розширене керування життєвим циклом UAServer та комплексне тестування на Windows ще потребують реалізації. Збірка 0.2.0 не є завершенням повного початкового технічного завдання.
+
