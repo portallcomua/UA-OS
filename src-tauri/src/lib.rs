@@ -44,6 +44,15 @@ fn system_language() -> &'static str {
 }
 
 #[tauri::command]
+fn get_startup() -> bool {
+    Command::new("reg.exe")
+        .args(["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "/v", "UAOS"])
+        .output()
+        .map(|output| output.status.success())
+        .unwrap_or(false)
+}
+
+#[tauri::command]
 fn set_startup(enabled: bool) -> Result<(), String> {
     let executable = std::env::current_exe().map_err(|e| e.to_string())?;
     let key = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
@@ -231,7 +240,7 @@ fn launch_program(path: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            app_version, system_language, load_settings, save_settings, set_startup, create_desktop_shortcut,
+            app_version, system_language, load_settings, save_settings, get_startup, set_startup, create_desktop_shortcut,
             home_directory, list_directory, create_directory, copy_path, move_path, rename_path, open_path, reveal_path, launch_program, switch_to_windows
         ])
         .setup(|app| {
