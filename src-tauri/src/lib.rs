@@ -243,8 +243,8 @@ fn set_registry_value(key: &str, name: Option<&str>, value: &str) -> Result<(), 
 #[tauri::command]
 fn install_context_menu() -> Result<(), String> {
     let executable = std::env::current_exe().map_err(|e| e.to_string())?;
-    let command = format!("\\"{}\\" --open \\"%1\\"", executable.to_string_lossy());
-    let background_command = format!("\\"{}\\" --open \\"%V\\"", executable.to_string_lossy());
+    let command = format!("\\\"{}\\\" --open \\"%1\\"", executable.to_string_lossy());
+    let background_command = format!("\\\"{}\\\" --open \\"%V\\"", executable.to_string_lossy());
     let items = [
         ("HKCU\\Software\\Classes\\*\\shell\\UAOS", "Open in UA OS", command.as_str()),
         ("HKCU\\Software\\Classes\\Directory\\shell\\UAOS", "Open in UA OS", command.as_str()),
