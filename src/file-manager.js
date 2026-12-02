@@ -9,7 +9,7 @@ export async function mountFileManager(root, invoke, lang) {
   const selected = new Set();
   root.innerHTML = '<div class="page-heading file-heading"><div class="eyebrow">UA OS · WORKSPACE</div><h1>' + words.title + '</h1><p>' + words.desc + '</p></div>' +
     '<div class="file-toolbar"><button class="tool-button" id="fm-up">↑ ' + words.up + '</button><input id="fm-path" class="path-input" placeholder="' + words.path + '" aria-label="' + words.path + '"><button class="tool-button primary" id="fm-go">' + words.open + '</button><button class="tool-button" id="fm-refresh">↻ ' + words.refresh + '</button><button class="tool-button" id="fm-new">＋ ' + words.folder + '</button></div>' +
-    '<div class="file-actions"><span id="fm-selected">0</span><button class="tool-button" id="fm-copy">' + words.copy + '</button><button class="tool-button" id="fm-move">' + words.move + '</button><button class="tool-button" id="fm-rename">' + words.rename + '</button></div><div class="file-list-wrap"><div class="file-list-header"><span>' + words.name + '</span><span>' + words.size + '</span><span>' + words.modified + '</span><span></span></div><div id="fm-list" class="file-list"></div></div><div id="fm-status" class="file-message" role="status"></div>';
+    '<div class="file-actions"><span id="fm-selected">0</span><button class="tool-button" id="fm-copy">' + words.copy + '</button><button class="tool-button" id="fm-move">' + words.move + '</button><button class="tool-button" id="fm-rename">' + words.rename + '</button><button class="tool-button" id="fm-delete">' + words.remove + '</button></div><div class="file-list-wrap"><div class="file-list-header"><span>' + words.name + '</span><span>' + words.size + '</span><span>' + words.modified + '</span><span></span></div><div id="fm-list" class="file-list"></div></div><div id="fm-status" class="file-message" role="status"></div>';
   const pathInput = root.querySelector("#fm-path");
   const list = root.querySelector("#fm-list");
   const status = root.querySelector("#fm-status");
@@ -20,10 +20,11 @@ export async function mountFileManager(root, invoke, lang) {
     let destination = currentPath;
     let newName = "";
     if (operation === "copy" || operation === "move") { destination = await open({ directory: true, multiple: false, title: words.destination }); if (!destination) return; }
+    if (operation === "delete" && !window.confirm(words.confirmDelete)) return;
     if (operation === "rename") { if (selected.size !== 1) { message("Select exactly one item", true); return; } newName = window.prompt(words.newName); if (!newName) return; }
     const items = [...selected]; let completed = 0;
     for (const path of items) {
-      try { await invoke(operation + "_path", operation === "rename" ? { path, new_name: newName } : operation === "copy" || operation === "move" ? { path, destination } : { path }); completed++; message(completed + "/" + items.length); }
+      try { await invoke(operation === "delete" ? "recycle_path" : operation + "_path", operation === "rename" ? { path, new_name: newName } : operation === "copy" || operation === "move" ? { path, destination } : { path }); completed++; message(completed + "/" + items.length); }
       catch (e) { message(String(e), true); break; }
     }
     await load(currentPath); if (completed === items.length) message(words.done);
@@ -89,6 +90,7 @@ export async function mountFileManager(root, invoke, lang) {
   root.querySelector("#fm-copy").addEventListener("click", () => runSelected("copy"));
   root.querySelector("#fm-move").addEventListener("click", () => runSelected("move"));
   root.querySelector("#fm-rename").addEventListener("click", () => runSelected("rename"));
+  root.querySelector("#fm-delete").addEventListener("click", () => runSelected("delete"));
   root.querySelector("#fm-go").addEventListener("click", () => load(pathInput.value.trim()));
   pathInput.addEventListener("keydown", (e) => { if (e.key === "Enter") load(pathInput.value.trim()); });
   root.querySelector("#fm-refresh").addEventListener("click", () => load(currentPath));
