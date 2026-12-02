@@ -1,5 +1,5 @@
 import { open } from "@tauri-apps/plugin-dialog";
-export async function mountFileManager(root, invoke, lang) {
+export async function mountFileManager(root, invoke, lang, initialPath = null) {
   if (!root) return;
   const uk = lang === "uk";
   const words = uk
@@ -38,7 +38,16 @@ export async function mountFileManager(root, invoke, lang) {
   async function load(path) {
     list.innerHTML = '<div class="file-loading">' + words.refresh + '…</div>';
     try {
-      const data = await invoke("list_directory", { path: path || null });
+      let requestedFile = null;
+      let data;
+      try { data = await invoke("list_directory", { path: path || null }); }
+      catch (firstError) {
+        const raw = String(path || "");
+        const splitAt = Math.max(raw.lastIndexOf("\\"), raw.lastIndexOf("/"));
+        if (splitAt < 3) throw firstError;
+        requestedFile = raw;
+        data = await invoke("list_directory", { path: raw.slice(0, splitAt) });
+      }
       currentPath = data.path;
       pathInput.value = currentPath;
       list.innerHTML = "";
@@ -104,5 +113,5 @@ export async function mountFileManager(root, invoke, lang) {
     try { await invoke("create_directory", { parent: currentPath, name }); await load(currentPath); message(words.created); }
     catch (e) { message(String(e), true); }
   });
-  await load(null);
+  await load(initialPath || null);
 }
