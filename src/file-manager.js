@@ -44,9 +44,10 @@ export async function mountFileManager(root, invoke, lang, initialPath = null) {
       catch (firstError) {
         const raw = String(path || "");
         const splitAt = Math.max(raw.lastIndexOf("\\"), raw.lastIndexOf("/"));
-        if (splitAt < 3) throw firstError;
+        if (splitAt < 2) throw firstError;
         requestedFile = raw;
-        data = await invoke("list_directory", { path: raw.slice(0, splitAt) });
+        const parent = splitAt === 2 && raw[1] === ":" ? raw.slice(0, 3) : raw.slice(0, splitAt);
+        data = await invoke("list_directory", { path: parent });
       }
       currentPath = data.path;
       pathInput.value = currentPath;
